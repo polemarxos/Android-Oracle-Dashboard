@@ -4,8 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val appVersion = "1.0.0"
-val appVersionCode = 10000
+val appVersion = "1.1.0"
+val appVersionCode = 10100
 
 // The signing key is not in the repository. Without it the build works, signed with your own debug key.
 val keyPassFile = rootProject.file("keystore/password.txt")
@@ -88,6 +88,7 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.15.1")
+    testImplementation("androidx.work:work-testing:2.10.1")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation(platform("androidx.compose:compose-bom:2025.06.00"))

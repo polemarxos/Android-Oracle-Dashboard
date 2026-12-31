@@ -97,7 +97,7 @@ object Hub {
         val old = memory(id)
         val (new, events) = step(s, old, System.currentTimeMillis())
         remember(id, old, new)
-        if (events.isNotEmpty()) { Store.add(events); Notify.show(app, events) }
+        if (events.isNotEmpty()) { Store.add(events); if (Store.settings.value.alerts) Notify.show(app, events) }
     }
 
     private fun remember(id: String, old: Memory, new: Memory) {

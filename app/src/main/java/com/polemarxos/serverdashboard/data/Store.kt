@@ -16,7 +16,9 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM, val dynamicColor: Boolean = false, val autoUpdate: Boolean = true,
-    /** Minutes between the checks while the app is closed, 0 = never. */
+    /** Off: no notifications and nothing runs once the app is left. */
+    val alerts: Boolean = false,
+    /** Minutes between the checks while the app is closed. */
     val every: Int = 15,
 )
 
@@ -42,7 +44,7 @@ object Store {
         _selected.value = p.getString("selected", "").orEmpty().let { id -> if (_servers.value.any { it.id == id }) id else _servers.value.firstOrNull()?.id.orEmpty() }
         _settings.value = Settings(
             runCatching { ThemeMode.valueOf(p.getString("theme", "")!!) }.getOrDefault(ThemeMode.SYSTEM),
-            p.getBoolean("dynamic", false), p.getBoolean("autoUpdate", true), p.getInt("every", 15),
+            p.getBoolean("dynamic", false), p.getBoolean("autoUpdate", true), p.getBoolean("alerts", false), p.getInt("every", 15).coerceAtLeast(15),
         )
         _checked.value = _servers.value.associate { it.id to p.getLong("checked_${it.id}", 0) }.filterValues { it > 0 }
         DebugLog.hosts = _servers.value.map { it.host }
@@ -115,7 +117,7 @@ object Store {
 
     fun update(f: (Settings) -> Settings) {
         val s = f(_settings.value); _settings.value = s
-        p.edit().putString("theme", s.theme.name).putBoolean("dynamic", s.dynamicColor).putBoolean("autoUpdate", s.autoUpdate).putInt("every", s.every).apply()
+        p.edit().putString("theme", s.theme.name).putBoolean("dynamic", s.dynamicColor).putBoolean("autoUpdate", s.autoUpdate).putBoolean("alerts", s.alerts).putInt("every", s.every).apply()
     }
 
     fun lastUpdateCheck() = p.getLong("updateCheck", 0)

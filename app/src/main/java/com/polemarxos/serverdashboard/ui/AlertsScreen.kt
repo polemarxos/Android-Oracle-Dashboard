@@ -20,18 +20,19 @@ import com.polemarxos.serverdashboard.core.Kind
 
 fun LazyListScope.alerts(ui: Ui, actions: Actions, now: Long) {
     item { Title(stringResource(R.string.tab_alerts)) }
+    item { SwitchCard(ui, actions) }
     val p = ui.phone
-    if (ui.settings.every > 0 && !p.notifications) item {
+    if (ui.settings.alerts && !p.notifications) item {
         SectionCard(stringResource(R.string.need_notifications)) {
             Note(stringResource(R.string.need_notifications_text)); Button(actions::allowNotifications) { Text(stringResource(R.string.allow)) }
         }
     }
-    if (ui.settings.every > 0 && !p.battery) item {
+    if (ui.settings.alerts && !p.battery) item {
         SectionCard(stringResource(R.string.need_battery)) {
             Note(stringResource(R.string.need_battery_text)); Button(actions::allowBattery) { Text(stringResource(R.string.allow)) }
         }
     }
-    item { CheckCard(ui, actions, now) }
+    if (ui.settings.alerts) item { CheckCard(ui, actions, now) }
     item {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.history), Modifier.weight(1f).padding(vertical = 12.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -43,14 +44,20 @@ fun LazyListScope.alerts(ui: Ui, actions: Actions, now: Long) {
 }
 
 @Composable
+private fun SwitchCard(ui: Ui, actions: Actions) = SectionCard {
+    SwitchRow(stringResource(R.string.alerts_switch), ui.settings.alerts, change = actions::setAlerts)
+    Note(stringResource(if (ui.settings.alerts) R.string.alerts_on else R.string.alerts_off))
+}
+
+@Composable
 private fun CheckCard(ui: Ui, actions: Actions, now: Long) {
     val every = ui.settings.every
     SectionCard(stringResource(R.string.background)) {
-        Note(stringResource(if (every > 0) R.string.background_text else R.string.background_off))
+        Note(stringResource(R.string.background_text))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(15, 30, 60, 0).forEach { m -> FilterChip(every == m, { actions.setEvery(m) }, { Text(if (m == 0) stringResource(R.string.off) else stringResource(R.string.dur_m, m)) }) }
+            listOf(15, 30, 60).forEach { m -> FilterChip(every == m, { actions.setEvery(m) }, { Text(stringResource(R.string.dur_m, m)) }) }
         }
-        val late = every > 0 && ui.checked > 0 && now - ui.checked > every * 4 * 60_000L
+        val late = ui.checked > 0 && now - ui.checked > every * 4 * 60_000L
         Text(if (ui.checked == 0L) stringResource(R.string.checked_never) else stringResource(R.string.checked_at, dayTime(ui.checked, now)),
             style = MaterialTheme.typography.bodyMedium, color = if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
         if (late) Note(stringResource(R.string.checked_late), color = MaterialTheme.colorScheme.error)
@@ -59,7 +66,7 @@ private fun CheckCard(ui: Ui, actions: Actions, now: Long) {
             OutlinedButton(actions::testNotification, enabled = ui.phone.notifications) { Text(stringResource(R.string.test)) }
             if (ui.checking) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
         }
-        if (ui.phone.xiaomi && every > 0) {
+        if (ui.phone.xiaomi) {
             Note(stringResource(R.string.xiaomi_text))
             TextButton(actions::openAutostart, shape = androidx.compose.ui.graphics.RectangleShape, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.xiaomi_open)) }
         }

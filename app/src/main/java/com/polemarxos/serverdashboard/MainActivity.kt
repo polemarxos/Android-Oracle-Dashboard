@@ -188,7 +188,6 @@ class MainActivity : AppCompatActivity(), Actions {
     }
 
     private fun finish(s: Server, secret: Secret?) {
-        val new = Store.server(s.id) == null
         try {
             // Services chosen in the meantime are not lost.
             Store.save(s.copy(watched = Store.server(s.id)?.watched.orEmpty()), secret)
@@ -197,8 +196,7 @@ class MainActivity : AppCompatActivity(), Actions {
         Draft.key = null; Draft.editing = null; Draft.form = FormUi(); Draft.hostKey = ""
         Check.schedule(this)
         retry()
-        if (new && !phone.notifications) allowNotifications()
-    }
+            }
 
     override fun acceptHostKey(f: Form) { Draft.hostKey = Draft.form.newHostKey ?: return; submit(f) }
     override fun forgetHostKey(f: Form) { Draft.hostKey = ""; submit(f) }
@@ -243,6 +241,12 @@ class MainActivity : AppCompatActivity(), Actions {
     }
 
     // ---- alerts ----
+
+    override fun setAlerts(on: Boolean) {
+        Store.update { it.copy(alerts = on) }
+        Check.schedule(this)
+        if (!on) Notify.clear(this) else if (!phone.notifications) allowNotifications()
+    }
 
     override fun setEvery(minutes: Int) { Store.update { it.copy(every = minutes) }; Check.schedule(this) }
 

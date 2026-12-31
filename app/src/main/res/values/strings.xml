@@ -25,7 +25,7 @@
     <string name="net_in">In</string>
     <string name="net_out">Out</string>
     <string name="watched">Services you watch</string>
-    <string name="watched_none">None yet. Choose the ones that must always be running and you will be told when one stops.</string>
+    <string name="watched_none">None yet. Choose the ones that must always be running, to see at once when one has stopped.</string>
     <string name="pick_services">Choose services</string>
     <string name="st_running">Running</string>
     <string name="st_failed">Failed</string>
@@ -45,7 +45,7 @@
     <string name="fl_failed">Failed</string>
     <string name="services_offline">No connection to the server.</string>
     <string name="search">Search</string>
-    <string name="bell_hint">The bell means: tell me when it stops.</string>
+    <string name="bell_hint">The bell marks the services that must always be running.</string>
     <string name="none_found">No service here.</string>
     <string name="details">Details</string>
     <string name="watch">Watch %1$s</string>
@@ -68,15 +68,16 @@
     <string name="close">Close</string>
     <string name="cancel">Cancel</string>
     <string name="clear">Clear</string>
-    <string name="need_notifications">Notifications are off</string>
+    <string name="need_notifications">Notifications need your permission</string>
     <string name="need_notifications_text">Without them the app cannot tell you when something goes down.</string>
     <string name="need_battery">The phone may put off the checks</string>
     <string name="need_battery_text">To save battery, Android delays apps while the phone sleeps. Allow this one to run in the background.</string>
     <string name="allow">Allow</string>
+    <string name="alerts_switch">Notifications</string>
+    <string name="alerts_on">The phone checks your servers also while the app is closed.</string>
+    <string name="alerts_off">Off: nothing runs in the background. You see problems when you open the app.</string>
     <string name="background">Check while the app is closed</string>
     <string name="background_text">The phone looks at your servers this often. 15 minutes is the shortest that Android allows.</string>
-    <string name="background_off">Off: you are told about problems only while the app is open.</string>
-    <string name="off">Off</string>
     <string name="checked_never">No check has run yet.</string>
     <string name="checked_at">Last check: %1$s</string>
     <string name="checked_late">This is late. The phone is probably holding the app back.</string>
@@ -101,7 +102,7 @@
     <string name="passphrase">Passphrase of the key</string>
     <string name="password">Password</string>
     <string name="password_kept">Leave it empty to keep the saved one.</string>
-    <string name="when_alert">When to tell you</string>
+    <string name="when_alert">What counts as a problem</string>
     <string name="al_offline">The server does not answer</string>
     <string name="al_failed">Any service fails</string>
     <string name="al_cpu">Processor from %1$d%%</string>

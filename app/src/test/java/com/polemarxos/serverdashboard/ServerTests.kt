@@ -77,6 +77,7 @@ class ServerTests {
 
     @Test fun background() = runBlocking {
         val hk = hostKey()
+        assertFalse("off until the user wants them", Store.settings.value.alerts); Store.update { it.copy(alerts = true) }
         add(fake.server(hk).copy(watched = setOf("web.service", "db.service"), cpuLimit = 100, ramLimit = 100, diskLimit = 100))
         Hub.checkAll()
         assertEquals(emptyList<String>(), news())
@@ -107,6 +108,18 @@ class ServerTests {
         fake.start(); Hub.checkAll(); assertEquals(listOf("OFFLINE"), news())
         fake.stop(); fake.start("host2"); Hub.checkAll(); assertEquals(listOf("!HOST_KEY"), news())
         fake.stop(); fake.start(); Hub.checkAll(); assertEquals(listOf("HOST_KEY"), news())
+    }
+
+    @Test fun switchedOff() = runBlocking {
+        androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(c)
+        fun scheduled() = androidx.work.WorkManager.getInstance(c).getWorkInfosForUniqueWork("check").get().count { !it.state.isFinished }
+        add(fake.server(hostKey()).copy(watched = setOf("web.service"), cpuLimit = 100, ramLimit = 100, diskLimit = 100))
+        com.polemarxos.serverdashboard.work.Check.schedule(c); assertEquals(0, scheduled())
+        Store.update { it.copy(alerts = true) }; com.polemarxos.serverdashboard.work.Check.schedule(c); assertEquals(1, scheduled())
+        Store.update { it.copy(alerts = false) }; com.polemarxos.serverdashboard.work.Check.schedule(c); assertEquals(0, scheduled())
+        // The open app still finds and lists the problem, without a notification.
+        fake.unit("web", "inactive dead 0"); Hub.checkAll()
+        assertEquals(listOf("!DOWN:web.service"), news()); assertEquals(emptyList<String>(), shown())
     }
 
     @Test fun commandsAndOpenApp() = runBlocking {

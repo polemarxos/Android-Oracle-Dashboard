@@ -53,6 +53,8 @@ object Notify {
         try { NotificationManagerCompat.from(c).notify(tag, 1, b.build()) } catch (_: SecurityException) {}
     }
 
+    fun clear(c: Context) = c.getSystemService(NotificationManager::class.java).cancelAll()
+
     fun forget(c: Context, server: String) {
         val m = c.getSystemService(NotificationManager::class.java)
         m.activeNotifications.filter { it.tag?.startsWith("$server/") == true }.forEach { m.cancel(it.tag, it.id) }

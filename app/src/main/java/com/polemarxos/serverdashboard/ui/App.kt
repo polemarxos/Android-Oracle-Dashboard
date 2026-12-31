@@ -58,7 +58,7 @@ fun AppScreen(ui: Ui, onTab: (Tab) -> Unit, actions: Actions, snackbar: Snackbar
                         Tab.SETTINGS -> Icons.Outlined.Settings to R.string.tab_settings
                     }
                     val hint = stringResource(R.string.alerts_off_badge)
-                    val warn = t == Tab.ALERTS && ui.settings.every > 0 && !(ui.phone.notifications && ui.phone.battery)
+                    val warn = t == Tab.ALERTS && ui.settings.alerts && !(ui.phone.notifications && ui.phone.battery)
                     NavigationBarItem(ui.tab == t, { onTab(t) }, icon = { BadgedBox({ if (warn) Badge(Modifier.semantics { contentDescription = hint }) }) { Icon(icon, null) } }, label = {
                         // Greek labels are long: shrink instead of cutting them.
                         BasicText(stringResource(label), Modifier.padding(horizontal = 2.dp), maxLines = 1, style = MaterialTheme.typography.labelMedium.copy(color = LocalContentColor.current),

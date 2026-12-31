@@ -24,7 +24,7 @@
     <string name="net_in">Λήψη</string>
     <string name="net_out">Αποστολή</string>
     <string name="watched">Υπηρεσίες που παρακολουθείς</string>
-    <string name="watched_none">Καμία ακόμα. Διάλεξε όσες πρέπει να τρέχουν πάντα και θα ειδοποιείσαι όταν κάποια σταματήσει.</string>
+    <string name="watched_none">Καμία ακόμα. Διάλεξε όσες πρέπει να τρέχουν πάντα, για να βλέπεις αμέσως αν κάποια σταμάτησε.</string>
     <string name="pick_services">Επιλογή υπηρεσιών</string>
     <string name="st_running">Τρέχει</string>
     <string name="st_failed">Απέτυχε</string>
@@ -44,7 +44,7 @@
     <string name="fl_failed">Απέτυχαν</string>
     <string name="services_offline">Δεν υπάρχει σύνδεση με τον server.</string>
     <string name="search">Αναζήτηση</string>
-    <string name="bell_hint">Το καμπανάκι σημαίνει: ειδοποίησέ με όταν σταματήσει.</string>
+    <string name="bell_hint">Το καμπανάκι σημαδεύει τις υπηρεσίες που πρέπει να τρέχουν πάντα.</string>
     <string name="none_found">Καμία υπηρεσία εδώ.</string>
     <string name="details">Λεπτομέρειες</string>
     <string name="watch">Παρακολούθηση: %1$s</string>
@@ -67,15 +67,16 @@
     <string name="close">Κλείσιμο</string>
     <string name="cancel">Άκυρο</string>
     <string name="clear">Καθαρισμός</string>
-    <string name="need_notifications">Οι ειδοποιήσεις είναι κλειστές</string>
+    <string name="need_notifications">Οι ειδοποιήσεις χρειάζονται άδεια</string>
     <string name="need_notifications_text">Χωρίς αυτές η εφαρμογή δεν μπορεί να σου πει ότι κάτι έπεσε.</string>
     <string name="need_battery">Το κινητό μπορεί να καθυστερεί τους ελέγχους</string>
     <string name="need_battery_text">Για οικονομία μπαταρίας, το Android καθυστερεί τις εφαρμογές όσο το κινητό κοιμάται. Επίτρεψε σε αυτή να τρέχει στο παρασκήνιο.</string>
     <string name="allow">Να επιτρέπεται</string>
+    <string name="alerts_switch">Ειδοποιήσεις στο κινητό</string>
+    <string name="alerts_on">Το κινητό ελέγχει τους servers και με κλειστή εφαρμογή.</string>
+    <string name="alerts_off">Κλειστές: τίποτα δεν τρέχει στο παρασκήνιο. Βλέπεις τα προβλήματα όταν ανοίγεις την εφαρμογή.</string>
     <string name="background">Έλεγχος με κλειστή εφαρμογή</string>
     <string name="background_text">Το κινητό κοιτάζει τους servers σου κάθε τόσο. Τα 15 λεπτά είναι το συντομότερο που επιτρέπει το Android.</string>
-    <string name="background_off">Κλειστός: μαθαίνεις για προβλήματα μόνο όσο η εφαρμογή είναι ανοιχτή.</string>
-    <string name="off">Ποτέ</string>
     <string name="checked_never">Δεν έχει γίνει ακόμα έλεγχος.</string>
     <string name="checked_at">Τελευταίος έλεγχος: %1$s</string>
     <string name="checked_late">Έχει αργήσει. Μάλλον το κινητό εμποδίζει την εφαρμογή.</string>
@@ -100,7 +101,7 @@
     <string name="passphrase">Κωδικός του κλειδιού</string>
     <string name="password">Κωδικός</string>
     <string name="password_kept">Άφησέ το κενό για να μείνει ο αποθηκευμένος.</string>
-    <string name="when_alert">Πότε να ειδοποιείσαι</string>
+    <string name="when_alert">Τι μετράει ως πρόβλημα</string>
     <string name="al_offline">Ο server δεν απαντά</string>
     <string name="al_failed">Αποτυγχάνει οποιαδήποτε υπηρεσία</string>
     <string name="al_cpu">Επεξεργαστής από %1$d%%</string>

@@ -48,6 +48,7 @@ interface Actions {
     fun closeLogs() {}
     fun copy(text: String) {}
     fun closeMessage() {}
+    fun setAlerts(on: Boolean) {}
     fun setEvery(minutes: Int) {}
     fun checkNow() {}
     fun testNotification() {}

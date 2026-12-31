@@ -48,7 +48,7 @@ object Demo {
     val broken = listOf(e(Kind.DOWN, true, 4, "my-app.service"), e(Kind.DISK, true, 40, "/data", 92, 90))
     val events = broken + listOf(e(Kind.OFFLINE, false, 1500), e(Kind.OFFLINE, true, 1530), e(Kind.REBOOT, true, 1500, v = 3), e(Kind.RESTARTED, true, 4000, "nginx.service", 2), e(Kind.FAILED, false, 5600, "backup.service"), e(Kind.FAILED, true, 5700, "backup.service"))
     val badSnap = snap.copy(disks = listOf(snap.disks[0], Disk("/data", "sdb", 100 * G, 92 * G, 8 * G)), watch = snap.watch + ("my-app.service" to Watch("failed", "failed", 0)))
-    val ui = Ui(servers = listOf(server), selected = "a", live = mapOf("a" to live), events = events, checked = now - 420_000, version = "1.0.0", language = "el")
+    val ui = Ui(servers = listOf(server), selected = "a", live = mapOf("a" to live), events = events, checked = now - 420_000, settings = com.polemarxos.serverdashboard.data.Settings(alerts = true), version = "1.0.0", language = "el")
     val bad = ui.copy(live = mapOf("a" to live.copy(snap = badSnap, active = broken, units = units.map { if (it.short == "my-app") it.copy(active = "failed", sub = "failed") else it })))
 }
 
@@ -106,6 +106,7 @@ class Screens {
             shot("phone", Demo.ui.copy(live = mapOf("a" to Demo.live.copy(connected = false, fail = Fail.PHONE_OFFLINE))))
             shot("connecting", Demo.ui.copy(live = emptyMap(), servers = listOf(Demo.server.copy(watched = emptySet()))))
             shot("permissions", Demo.ui.copy(tab = Tab.ALERTS, phone = Phone(false, false, true), events = emptyList(), checked = Demo.now - 90_000_000, checking = true))
+            shot("off", Demo.ui.copy(tab = Tab.ALERTS, settings = com.polemarxos.serverdashboard.data.Settings(), phone = Phone(false, false, true)))
             shot("first", Ui()); shot("form", Demo.ui.copy(editing = Form.of(Demo.server), form = FormUi(keyName = "ssh-key.key", wantsPassphrase = true, fail = Fail.HOST_KEY)))
             shot("trust", Ui(form = FormUi(newHostKey = "ssh-ed25519 q3v0bY5kVqHn0b1rYJXo8m1cXl0eJmCkQ2m1Yy0r7dE"))); save(dialog(), "$t-trust.png")
             shot("log", Demo.ui.copy(log = LogUi("nginx.service", (1..30).joinToString("\n") { "2026-12-31T09:%02d:00+0200 my-server nginx[812]: request $it served in 12 ms".format(it) })))

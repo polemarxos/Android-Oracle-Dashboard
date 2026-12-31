@@ -1,5 +1,9 @@
 # Changes
 
+## 1.1.0
+
+- One switch for the notifications, off at first. While it is off nothing runs in the background.
+
 ## 1.0.0
 
 - Status of a Linux server over SSH: processor, memory, disks, network, uptime.

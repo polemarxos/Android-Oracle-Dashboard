@@ -14,16 +14,18 @@ Shows how a Linux server is doing and tells you when something goes down. Made f
 
 - **Status**: processor, memory, every disk, network speed, uptime, and first of all whether something is wrong.
 - **Services**: list with search, start, stop, restart, the last 200 log lines. Tap the bell of the services that must always be running.
-- **Alerts**, once when a problem starts and once when it is over:
+- **Alerts**, listed in the app and as notifications if you want them, once when a problem starts and once when it is over:
   - the server does not answer (two checks in a row, and only when the phone itself has internet),
   - a service with a bell stops, or crashed and came back between two checks,
   - any service goes to *failed*,
   - the server was restarted,
   - processor, memory or a disk pass the limit you set.
 
-## How soon you are told
+## Notifications
 
-While the app is open it looks every 5 seconds. While it is closed the phone looks every 15 minutes, which is the shortest that Android allows, and later when the phone holds the app back. Allow notifications and background use in the Alerts tab. On Xiaomi phones switch on Autostart too.
+They are off until you switch them on in the Alerts tab. While they are off nothing runs once you leave the app: it looks every 5 seconds while it is open and lists the problems it finds.
+
+While they are on, the phone also looks with the app closed, every 15 minutes, which is the shortest that Android allows, and later when the phone holds the app back. The Alerts tab asks for the permissions it needs. On Xiaomi phones switch on Autostart too.
 
 ## First connection
 
