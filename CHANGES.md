@@ -1,5 +1,9 @@
 # Changes
 
+## 1.2.2
+
+- With the notifications switched off, nothing at all runs once you leave the app: the connection of the terminal and the add-ons closes at once too. It stays only while you pick a file for them.
+
 ## 1.2.1
 
 - New versions come from the app's own repository.

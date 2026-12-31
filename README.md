@@ -18,7 +18,7 @@ Shows how a Linux server is doing and tells you when something goes down. Made f
 
 - **Status**: processor, memory, every disk, network speed, uptime, and first of all whether something is wrong.
 - **Services**: list with search, start, stop, restart, the last 200 log lines. Tap the bell of the services that must always be running.
-- **Terminal**: a full one, for `nano`, `htop` and the like, with a row for Esc, Tab, Ctrl, Alt and the arrows. It stays open for 5 minutes after you leave the app, then it is closed.
+- **Terminal**: a full one, for `nano`, `htop` and the like, with a row for Esc, Tab, Ctrl, Alt and the arrows. It closes when you leave the app, or 5 minutes later if the notifications are on.
 - **Add-ons**: a zip that brings its own pages for controlling something on the server. [How to write one](docs/ADDONS.md).
 - **Alerts**, listed in the app and as notifications if you want them, once when a problem starts and once when it is over:
   - the server does not answer (two checks in a row, and only when the phone itself has internet),
@@ -29,13 +29,13 @@ Shows how a Linux server is doing and tells you when something goes down. Made f
 
 ## Notifications
 
-They are off until you switch them on: Status, the bell at the top. While they are off nothing runs once you leave the app: it looks every 5 seconds while it is open and lists the problems it finds.
+They are off until you switch them on: Status, the bell at the top. While they are off nothing runs once you leave the app, not even a look for new versions: it looks every 5 seconds while it is open and lists the problems it finds.
 
 While they are on, the phone also looks with the app closed, every 15 minutes, which is the shortest that Android allows, and later when the phone holds the app back. The same page asks for the permissions it needs. On Xiaomi phones switch on Autostart too.
 
 ## New versions
 
-The app looks for a new version on GitHub when it opens, at most every 12 hours, and there is a button in Settings. It downloads and installs it after you say yes. The first installation is by hand: `OracleServerDashboard.apk` from the [Releases](../../releases).
+The app looks for a new version on GitHub only while it is open, at most every 12 hours, and there is a button in Settings. It downloads and installs it after you say yes. The first installation is by hand: `OracleServerDashboard.apk` from the [Releases](../../releases).
 
 ## First connection
 

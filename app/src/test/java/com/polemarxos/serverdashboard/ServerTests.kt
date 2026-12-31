@@ -131,6 +131,9 @@ class ServerTests {
         Side.left(100); Side.back(); delay(300); assertEquals(Terminal.State.OPEN, Terminal.now.value.state)
         Side.left(100); until { Terminal.now.value.state == Terminal.State.ENDED }
         got = ""; Terminal.open("s1", 80, 24); until { Terminal.now.value.state == Terminal.State.OPEN }
+        Side.leave(alerts = false, picking = true); Side.back(); Side.leave(alerts = true, picking = false); delay(200); assertEquals(Terminal.State.OPEN, Terminal.now.value.state)
+        Side.leave(alerts = false, picking = false); assertEquals("closed at once", Terminal.State.ENDED, Terminal.now.value.state)
+        Terminal.open("s1", 80, 24); until { Terminal.now.value.state == Terminal.State.OPEN }
         Terminal.type("exit\n".toByteArray()); until { Terminal.now.value.state == Terminal.State.ENDED }; assertNull(Terminal.now.value.fail)
         fake.stop(); Side.close(); Terminal.open("s1", 80, 24); until { Terminal.now.value.fail == Fail.REFUSED }
     }

@@ -110,7 +110,6 @@ class MainActivity : AppCompatActivity(), Actions {
                 combine(Store.selected, again) { id, n -> id to n }.collectLatest { (id, _) -> if (id.isNotEmpty()) withContext(Dispatchers.Default) { Hub.watch(id) } }
             }
         }
-        autoUpdate()
     }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); fromNotification(intent) }
@@ -120,8 +119,8 @@ class MainActivity : AppCompatActivity(), Actions {
         if (Store.server(id) != null) { Store.select(id); Draft.tab = Tab.STATUS; Draft.log = null }
     }
 
-    override fun onStart() { super.onStart(); Side.back(); lifecycleScope.launch { runCatching { Addons.checkIfDue() }.onFailure { if (it is CancellationException) throw it } } }
-    override fun onStop() { super.onStop(); if (!isChangingConfigurations) Side.left() }
+    override fun onStart() { super.onStart(); Side.back(); autoUpdate() }
+    override fun onStop() { super.onStop(); looking?.cancel(); if (!isChangingConfigurations) Side.leave(Store.settings.value.alerts, answer?.isActive == true) }
     override fun onDestroy() { super.onDestroy(); if (isFinishing) Side.close() }
 
     // ---- terminal and add-ons ----
@@ -354,10 +353,18 @@ class MainActivity : AppCompatActivity(), Actions {
     override fun openWebsite() { openSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://polemarxos.github.io/"))) }
     override fun clearLog() = DebugLog.clear()
 
+    /** Looking for new versions happens only while the app is on the screen. */
+    private var looking: Job? = null
+
     private fun autoUpdate() {
+        looking?.cancel()
+        looking = lifecycleScope.launch { lookForApp(); runCatching { Addons.checkIfDue() }.onFailure { if (it is CancellationException) throw it } }
+    }
+
+    private suspend fun lookForApp() {
         val t = System.currentTimeMillis()
         if (!Store.settings.value.autoUpdate || !Updater.autoCheckDue(Store.lastUpdateCheck(), t)) return
-        lifecycleScope.launch {
+        run {
             val r = try { Updater.check().also { Store.setLastUpdateCheck(t) } } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
             if (r != null && UpdateUi.state == null) UpdateUi.state = UpdateState.Available(r)
         }

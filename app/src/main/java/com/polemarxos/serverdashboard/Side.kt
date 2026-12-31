@@ -13,7 +13,7 @@ import java.io.OutputStream
 
 /**
  * The connection of the terminal and the add-ons. It is there only while they are used: nothing keeps it alive in the
- * background, and [LINGER] after the app was left it is closed. Until then one can fetch something from another app.
+ * background. With the notifications switched off it is closed the moment the app is left, else after [LINGER].
  */
 object Side {
     const val LINGER = 5 * 60_000L
@@ -34,6 +34,9 @@ object Side {
         held = null
         Hub.scope.launch(Dispatchers.IO) { s.close() }
     }
+
+    /** The app is no longer on the screen. While the user picks a file for it, the app is still in use. */
+    fun leave(alerts: Boolean, picking: Boolean) { if (alerts || picking) left() else { closing?.cancel(); closing = null; close() } }
 
     fun left(after: Long = LINGER) { closing?.cancel(); closing = Hub.scope.launch { delay(after); close() } }
     fun back() { closing?.cancel(); closing = null }
