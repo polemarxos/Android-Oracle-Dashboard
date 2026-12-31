@@ -136,7 +136,7 @@ class ServerTests {
     }
 
     private suspend fun ask(h: com.polemarxos.serverdashboard.web.AddonHost, call: org.json.JSONObject): List<org.json.JSONObject> {
-        val all = java.util.Collections.synchronizedList(mutableListOf<org.json.JSONObject>())
+        val all = java.util.concurrent.CopyOnWriteArrayList<org.json.JSONObject>()
         h.handle(call.put("id", 5).toString()) { all += org.json.JSONObject(it) }
         withTimeout(10_000) { while (all.none { it.getString("ev") in setOf("done", "fail") }) delay(20) }
         return all
