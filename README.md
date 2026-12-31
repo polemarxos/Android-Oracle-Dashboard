@@ -33,6 +33,10 @@ They are off until you switch them on: Status, the bell at the top. While they a
 
 While they are on, the phone also looks with the app closed, every 15 minutes, which is the shortest that Android allows, and later when the phone holds the app back. The same page asks for the permissions it needs. On Xiaomi phones switch on Autostart too.
 
+## New versions
+
+The app looks for a new version on GitHub when it opens, at most every 12 hours, and there is a button in Settings. It downloads and installs it after you say yes. The first installation is by hand: `OracleServerDashboard.apk` from the [Releases](../../releases).
+
 ## First connection
 
 1. Type the public address of the server and the user (`ubuntu` or `opc` on Oracle), and choose the private key file you downloaded when you made the VM. A password works too, where the server accepts one.
