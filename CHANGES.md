@@ -1,5 +1,12 @@
 # Changes
 
+## 1.2.0
+
+- Terminal: a full one, for nano, htop and the like, with a row for Esc, Tab, Ctrl, Alt and the arrows, paste, copy and text size.
+- Add-ons: pages of their own for controlling something on the server. Installed from a zip, updated from GitHub, also from a private repository.
+- The alerts moved behind the bell at the top of Status.
+- Fixed: long outputs, such as big logs, could stop halfway.
+
 ## 1.1.0
 
 - One switch for the notifications, off at first. While it is off nothing runs in the background.

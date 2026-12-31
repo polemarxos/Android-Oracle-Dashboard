@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -18,8 +19,8 @@ import com.polemarxos.serverdashboard.Words
 import com.polemarxos.serverdashboard.core.Event
 import com.polemarxos.serverdashboard.core.Kind
 
-fun LazyListScope.alerts(ui: Ui, actions: Actions, now: Long) {
-    item { Title(stringResource(R.string.tab_alerts)) }
+fun LazyListScope.alerts(ui: Ui, actions: Actions, now: Long, back: () -> Unit) {
+    item { Row(verticalAlignment = Alignment.CenterVertically) { IconButton(back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) }; Title(stringResource(R.string.tab_alerts)) } }
     item { SwitchCard(ui, actions) }
     val p = ui.phone
     if (ui.settings.alerts && !p.notifications) item {

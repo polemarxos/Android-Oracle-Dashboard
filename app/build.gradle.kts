@@ -4,8 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val appVersion = "1.1.0"
-val appVersionCode = 10100
+val appVersion = "1.2.0"
+val appVersionCode = 10200
 
 // The signing key is not in the repository. Without it the build works, signed with your own debug key.
 val keyPassFile = rootProject.file("keystore/password.txt")
@@ -81,6 +81,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    implementation("androidx.webkit:webkit:1.14.0")
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     implementation("com.github.mwiede:jsch:2.28.10")
     // Ed25519, X25519 and ChaCha20 for the SSH library: Android does not have the Java classes it asks for.

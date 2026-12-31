@@ -1,9 +1,11 @@
 package com.polemarxos.serverdashboard.ui
 
 import com.polemarxos.serverdashboard.core.*
+import com.polemarxos.serverdashboard.addon.Addon
+import com.polemarxos.serverdashboard.addon.Newer
 import com.polemarxos.serverdashboard.data.Settings
 
-enum class Tab { STATUS, SERVICES, ALERTS, SETTINGS }
+enum class Tab { STATUS, SERVICES, TERMINAL, ADDONS, SETTINGS, ALERTS }
 
 /** What the user typed about a server. */
 data class Form(
@@ -30,6 +32,15 @@ data class LogUi(val unit: String, val text: String? = null, val fail: Boolean =
 
 /** What the phone allows for the checks in the background. */
 data class Phone(val notifications: Boolean = true, val battery: Boolean = true, val xiaomi: Boolean = false)
+
+data class AddonsUi(
+    val all: List<Addon> = emptyList(), val newer: Map<String, Newer> = emptyMap(), val hasKey: Boolean = false, val busy: Boolean = false,
+    /** Unpacked and waiting for a yes. */
+    val pending: Addon? = null,
+    val error: Int? = null,
+    /** Page on the screen. */
+    val open: Pair<Addon, Int>? = null,
+)
 
 interface Actions {
     fun select(id: String) {}
@@ -61,6 +72,18 @@ interface Actions {
     fun checkUpdate() {}
     fun openWebsite() {}
     fun clearLog() {}
+    fun startShell(cols: Int, rows: Int) {}
+    fun endShell() {}
+    fun pickAddon() {}
+    fun acceptAddon() {}
+    fun refuseAddon() {}
+    fun closeAddonError() {}
+    fun removeAddon(id: String) {}
+    fun openAddon(id: String, page: Int) {}
+    fun closeAddon() {}
+    fun checkAddons() {}
+    fun updateAddon(a: Addon) {}
+    fun setGithubKey(key: String) {}
 
     object None : Actions
 }

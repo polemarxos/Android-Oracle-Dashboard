@@ -62,6 +62,9 @@ object Hub {
 
     fun forget(id: String) { memories.remove(id); _live.update { it - id } }
 
+    fun connection(s: Server): Ssh = ssh(s)
+    fun why(e: Throwable): Fail = when (e) { is NewHostKey -> Fail.HOST_KEY; is SshError -> e.why; else -> Ssh.problem(e).why }
+
     private fun ssh(s: Server): Ssh = Ssh(s, Store.secret(s.id) ?: throw SshError(Fail.KEY_FILE, message = "No saved login"))
 
     // ---- one check ----
@@ -83,7 +86,7 @@ object Hub {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            var why = when (e) { is NewHostKey -> Fail.HOST_KEY; is SshError -> e.why; else -> Fail.OTHER }
+            var why = if (e is Metrics.Incomplete) Fail.OTHER else why(e)
             if (why.away && !phoneOnline()) why = Fail.PHONE_OFFLINE
             DebugLog.log("check: $why ${e.javaClass.simpleName}: ${e.message}")
             feed(id) { srv, m, now -> Alerts.failed(srv, m, why, now) }

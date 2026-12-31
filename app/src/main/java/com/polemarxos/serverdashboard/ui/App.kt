@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.polemarxos.serverdashboard.Live
+import com.polemarxos.serverdashboard.Terminal
 import com.polemarxos.serverdashboard.R
 import com.polemarxos.serverdashboard.core.Event
 import com.polemarxos.serverdashboard.core.Server
@@ -32,48 +33,56 @@ data class Ui(
     val log: LogUi? = null,
     /** Answer of the server to a command that did not work: service and text. */
     val message: Pair<String, String>? = null,
+    val terminal: Terminal.Now = Terminal.Now(), val addons: AddonsUi = AddonsUi(),
 ) {
     val server get() = servers.find { it.id == selected }
     val now get() = live[selected] ?: Live()
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AppScreen(ui: Ui, onTab: (Tab) -> Unit, actions: Actions, snackbar: SnackbarHostState = remember { SnackbarHostState() }, now: Long = System.currentTimeMillis()) {
+fun AppScreen(ui: Ui, onTab: (Tab) -> Unit, actions: Actions, snackbar: SnackbarHostState = remember { SnackbarHostState() }, now: Long = System.currentTimeMillis(), views: Views = Views()) {
     val form = ui.editing ?: if (ui.servers.isEmpty()) Form() else null
     if (form != null) { FormScreen(form, ui, actions, snackbar); return }
     if (ui.log != null) { LogScreen(ui.log, actions, snackbar); return }
     val server = ui.server ?: return
+    ui.addons.open?.let { (a, p) -> AddonScreen(a, p, server, ui.now.connected, actions, views); return }
     BackHandler(ui.tab != Tab.STATUS) { onTab(Tab.STATUS) }
     var query by rememberSaveable(server.id) { mutableStateOf("") }
     var filter by rememberSaveable(server.id) { mutableStateOf(Filter.ALL) }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
-                Tab.entries.forEach { t ->
+            // While typing in the terminal every line counts.
+            if (ui.tab != Tab.TERMINAL || !WindowInsets.isImeVisible) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                (Tab.entries - Tab.ALERTS).forEach { t ->
                     val (icon, label) = when (t) {
                         Tab.STATUS -> Icons.Outlined.MonitorHeart to R.string.tab_status
                         Tab.SERVICES -> Icons.Outlined.Dns to R.string.tab_services
-                        Tab.ALERTS -> Icons.Outlined.Notifications to R.string.tab_alerts
-                        Tab.SETTINGS -> Icons.Outlined.Settings to R.string.tab_settings
+                        Tab.TERMINAL -> Icons.Outlined.Terminal to R.string.tab_terminal
+                        Tab.ADDONS -> Icons.Outlined.Extension to R.string.tab_addons
+                        else -> Icons.Outlined.Settings to R.string.tab_settings
                     }
-                    val hint = stringResource(R.string.alerts_off_badge)
-                    val warn = t == Tab.ALERTS && ui.settings.alerts && !(ui.phone.notifications && ui.phone.battery)
-                    NavigationBarItem(ui.tab == t, { onTab(t) }, icon = { BadgedBox({ if (warn) Badge(Modifier.semantics { contentDescription = hint }) }) { Icon(icon, null) } }, label = {
+                    val hint = stringResource(R.string.addon_news)
+                    val warn = t == Tab.ADDONS && ui.addons.newer.isNotEmpty()
+                    NavigationBarItem(ui.tab == t || (t == Tab.STATUS && ui.tab == Tab.ALERTS), { onTab(t) }, icon = { BadgedBox({ if (warn) Badge(Modifier.semantics { contentDescription = hint }) }) { Icon(icon, null) } }, label = {
                         // Greek labels are long: shrink instead of cutting them.
                         BasicText(stringResource(label), Modifier.padding(horizontal = 2.dp), maxLines = 1, style = MaterialTheme.typography.labelMedium.copy(color = LocalContentColor.current),
-                            autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 12.sp, stepSize = 0.5.sp))
+                            autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 11.5.sp, stepSize = 0.5.sp))
                     })
                 }
             }
         },
     ) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad).imePadding(), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (ui.tab == Tab.TERMINAL) TerminalScreen(ui, server, actions, views, Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad).imePadding())
+        else LazyColumn(Modifier.fillMaxSize().padding(pad).imePadding(), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (ui.tab) {
                 Tab.STATUS -> status(ui, server, actions, now, onTab)
                 Tab.SERVICES -> services(ui, server, actions, query, { query = it }, filter, { filter = it })
-                Tab.ALERTS -> alerts(ui, actions, now)
-                Tab.SETTINGS -> item { SettingsScreen(ui, actions) }
+                Tab.ALERTS -> alerts(ui, actions, now) { onTab(Tab.STATUS) }
+                Tab.ADDONS -> addons(ui, actions)
+                Tab.SETTINGS -> item { SettingsScreen(ui, actions, onTab) }
+                Tab.TERMINAL -> {}
             }
         }
         ui.message?.let { (unit, text) ->

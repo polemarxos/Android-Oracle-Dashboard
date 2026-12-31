@@ -32,7 +32,16 @@ import com.polemarxos.serverdashboard.core.*
 
 fun LazyListScope.status(ui: Ui, server: Server, actions: Actions, now: Long, onTab: (Tab) -> Unit) {
     val live = ui.now
-    item { ServerPicker(ui, server, actions) }
+    item {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { ServerPicker(ui, server, actions) }
+            val on = ui.settings.alerts
+            val warn = on && !(ui.phone.notifications && ui.phone.battery)
+            IconButton({ onTab(Tab.ALERTS) }) {
+                BadgedBox({ if (warn) Badge() }) { Icon(if (on) Icons.Outlined.Notifications else Icons.Outlined.NotificationsOff, stringResource(if (warn) R.string.alerts_off_badge else R.string.tab_alerts)) }
+            }
+        }
+    }
     item { Hero(live, now) }
     if (live.fail != null) item { FailCard(live.fail, server, actions) }
     val snap = live.snap

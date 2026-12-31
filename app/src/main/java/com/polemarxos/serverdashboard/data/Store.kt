@@ -20,6 +20,8 @@ data class Settings(
     val alerts: Boolean = false,
     /** Minutes between the checks while the app is closed. */
     val every: Int = 15,
+    /** Text size of the terminal. */
+    val font: Int = 13,
 )
 
 /** Everything that stays on the phone. */
@@ -44,7 +46,7 @@ object Store {
         _selected.value = p.getString("selected", "").orEmpty().let { id -> if (_servers.value.any { it.id == id }) id else _servers.value.firstOrNull()?.id.orEmpty() }
         _settings.value = Settings(
             runCatching { ThemeMode.valueOf(p.getString("theme", "")!!) }.getOrDefault(ThemeMode.SYSTEM),
-            p.getBoolean("dynamic", false), p.getBoolean("autoUpdate", true), p.getBoolean("alerts", false), p.getInt("every", 15).coerceAtLeast(15),
+            p.getBoolean("dynamic", false), p.getBoolean("autoUpdate", true), p.getBoolean("alerts", false), p.getInt("every", 15).coerceAtLeast(15), p.getInt("font", 13),
         )
         _checked.value = _servers.value.associate { it.id to p.getLong("checked_${it.id}", 0) }.filterValues { it > 0 }
         DebugLog.hosts = _servers.value.map { it.host }
@@ -117,7 +119,7 @@ object Store {
 
     fun update(f: (Settings) -> Settings) {
         val s = f(_settings.value); _settings.value = s
-        p.edit().putString("theme", s.theme.name).putBoolean("dynamic", s.dynamicColor).putBoolean("autoUpdate", s.autoUpdate).putBoolean("alerts", s.alerts).putInt("every", s.every).apply()
+        p.edit().putString("theme", s.theme.name).putBoolean("dynamic", s.dynamicColor).putBoolean("autoUpdate", s.autoUpdate).putBoolean("alerts", s.alerts).putInt("every", s.every).putInt("font", s.font).apply()
     }
 
     fun lastUpdateCheck() = p.getLong("updateCheck", 0)

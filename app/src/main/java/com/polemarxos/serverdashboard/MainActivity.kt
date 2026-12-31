@@ -37,7 +37,12 @@ import com.polemarxos.serverdashboard.net.SshError
 import com.polemarxos.serverdashboard.ui.*
 import com.polemarxos.serverdashboard.update.Updater
 import com.polemarxos.serverdashboard.work.Check
+import com.polemarxos.serverdashboard.addon.Addon
+import com.polemarxos.serverdashboard.addon.Addons
+import com.polemarxos.serverdashboard.addon.BadAddon
+import com.polemarxos.serverdashboard.web.Files
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -54,6 +59,10 @@ private object Draft {
     var message by mutableStateOf<Pair<String, String>?>(null)
     var tab by mutableStateOf(Tab.STATUS)
     var checking by mutableStateOf(false)
+    var addon by mutableStateOf<Pair<Addon, java.io.File>?>(null)
+    var addonError by mutableStateOf<Int?>(null)
+    var addonBusy by mutableStateOf(false)
+    var page by mutableStateOf<Pair<String, Int>?>(null)
 }
 
 class MainActivity : AppCompatActivity(), Actions {
@@ -80,14 +89,19 @@ class MainActivity : AppCompatActivity(), Actions {
             val events by Store.events.collectAsStateWithLifecycle()
             val settings by Store.settings.collectAsStateWithLifecycle()
             val checked by Store.checked.collectAsStateWithLifecycle()
+            val shell by Terminal.now.collectAsStateWithLifecycle()
+            val addons by Addons.all.collectAsStateWithLifecycle()
+            val newer by Addons.newer.collectAsStateWithLifecycle()
+            val hasKey by Addons.hasKey.collectAsStateWithLifecycle()
             val dark = when (settings.theme) { ThemeMode.SYSTEM -> isSystemInDarkTheme(); ThemeMode.LIGHT -> false; ThemeMode.DARK -> true }
             LaunchedEffect(dark) { WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } }
             LaunchedEffect(Draft.tab, Draft.editing) { Hub.wantUnits = Draft.tab == Tab.SERVICES; if (Hub.wantUnits) runCatching { Hub.refreshUnits(Store.selected.value) }.onFailure { if (it is CancellationException) throw it } }
             DashboardTheme(settings.theme, settings.dynamicColor) {
                 AppScreen(
                     Ui(Draft.tab, servers, selected, live, events, settings, checked[selected] ?: 0, Draft.checking, phone,
-                        AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-'), BuildConfig.VERSION_NAME, Draft.editing, Draft.form, Draft.log, Draft.message),
-                    { Draft.tab = it }, this, snackbar,
+                        AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-'), BuildConfig.VERSION_NAME, Draft.editing, Draft.form, Draft.log, Draft.message, shell,
+                        AddonsUi(addons, newer, hasKey, Draft.addonBusy, Draft.addon?.first, Draft.addonError, Draft.page?.let { (id, n) -> addons.find { it.id == id }?.takeIf { n < it.pages.size }?.let { it to n } })),
+                    { Draft.tab = it }, this, snackbar, views = views,
                 )
             }
         }
@@ -105,6 +119,60 @@ class MainActivity : AppCompatActivity(), Actions {
         val id = i.getStringExtra("server") ?: return
         if (Store.server(id) != null) { Store.select(id); Draft.tab = Tab.STATUS; Draft.log = null }
     }
+
+    override fun onStart() { super.onStart(); Side.back() }
+    override fun onStop() { super.onStop(); if (!isChangingConfigurations) Side.left() }
+    override fun onDestroy() { super.onDestroy(); if (isFinishing) Side.close() }
+
+    // ---- terminal and add-ons ----
+
+    private var answer: CompletableDeferred<Uri?>? = null
+    private val openAny = registerForActivityResult(ActivityResultContracts.OpenDocument()) { answer?.complete(it) }
+    private val createAny = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { answer?.complete(it) }
+    private val oneFile = kotlinx.coroutines.sync.Mutex()
+    private suspend fun ask(go: () -> Unit): Uri? = oneFile.withLock {
+        withContext(Dispatchers.Main) { val d = CompletableDeferred<Uri?>(); answer = d; try { go(); d.await() } catch (e: android.content.ActivityNotFoundException) { say(R.string.no_picker); null } }
+    }
+    private val views = Views(files = object : Files {
+        override suspend fun open() = ask { openAny.launch(arrayOf("*/*")) }
+        override suspend fun create(name: String) = ask { createAny.launch(name) }
+    })
+
+    override fun startShell(cols: Int, rows: Int) = Terminal.open(Store.selected.value, cols, rows)
+    override fun endShell() = Terminal.end()
+
+    private fun addonWork(f: suspend () -> Unit) {
+        if (Draft.addonBusy) return
+        Draft.addonBusy = true; Draft.addonError = null
+        Hub.scope.launch(Dispatchers.Main) {
+            try { f() } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                DebugLog.log("add-on: ${e.javaClass.simpleName}: ${e.message}")
+                Draft.addonError = when ((e as? BadAddon)?.why) {
+                    BadAddon.Why.NOT_ADDON -> R.string.bad_addon; BadAddon.Why.WINDOWS_ONLY -> R.string.bad_windows; BadAddon.Why.TOO_NEW -> R.string.bad_new
+                    BadAddon.Why.TOO_BIG -> R.string.bad_big; BadAddon.Why.CHANGED -> R.string.bad_changed; null -> R.string.addon_failed
+                }
+            } finally { Draft.addonBusy = false }
+        }
+    }
+
+    override fun pickAddon() = addonWork {
+        val u = ask { openAny.launch(arrayOf("*/*")) } ?: return@addonWork
+        Draft.addon = Addons.unpack(withContext(Dispatchers.IO) { contentResolver.openInputStream(u)!! })
+    }
+
+    override fun acceptAddon() { val (a, d) = Draft.addon ?: return; Draft.addon = null; addonWork { withContext(Dispatchers.IO) { Addons.accept(a, d) } } }
+    override fun refuseAddon() { Draft.addon?.second?.let(Addons::refuse); Draft.addon = null }
+    override fun closeAddonError() { Draft.addonError = null }
+    override fun openAddon(id: String, page: Int) { if (com.polemarxos.serverdashboard.web.Web.possible) Draft.page = id to page else Draft.addonError = R.string.old_webview }
+    override fun closeAddon() { Draft.page = null }
+    override fun removeAddon(id: String) {
+        val a = Addons.all.value.find { it.id == id }
+        a?.pages?.forEach { android.webkit.WebStorage.getInstance().deleteOrigin(com.polemarxos.serverdashboard.web.AddonHost.origin(a, it)) }
+        Addons.remove(id)
+    }
+    override fun checkAddons() = addonWork { if (Addons.check() > 0) Draft.addonError = if (Addons.hasKey.value) R.string.addon_check_failed else R.string.addon_check_key else if (Addons.newer.value.isEmpty()) say(R.string.addons_newest) }
+    override fun updateAddon(a: Addon) = addonWork { Addons.update(a) }
+    override fun setGithubKey(key: String) = Addons.setKey(key)
 
     override fun onResume() { super.onResume(); look() }
 
@@ -193,6 +261,7 @@ class MainActivity : AppCompatActivity(), Actions {
             Store.save(s.copy(watched = Store.server(s.id)?.watched.orEmpty()), secret)
         } catch (e: Exception) { DebugLog.error("save", e); say(R.string.save_failed); return }
         Store.select(s.id)
+        Side.close()
         Draft.key = null; Draft.editing = null; Draft.form = FormUi(); Draft.hostKey = ""
         Check.schedule(this)
         retry()
@@ -204,7 +273,7 @@ class MainActivity : AppCompatActivity(), Actions {
 
     override fun remove(id: String) {
         closeForm()
-        Store.remove(id); Hub.forget(id); Notify.forget(this, id)
+        Side.close(); Store.remove(id); Hub.forget(id); Notify.forget(this, id)
         Check.schedule(this)
     }
 

@@ -19,7 +19,7 @@ import com.polemarxos.serverdashboard.data.DebugLog
 import com.polemarxos.serverdashboard.data.ThemeMode
 
 @Composable
-fun SettingsScreen(ui: Ui, actions: Actions) {
+fun SettingsScreen(ui: Ui, actions: Actions, onTab: (Tab) -> Unit = {}) {
     var log by remember { mutableStateOf<String?>(null) }
     val s = ui.settings
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -36,6 +36,15 @@ fun SettingsScreen(ui: Ui, actions: Actions) {
             }
             Note(stringResource(R.string.servers_text))
             FilledTonalButton({ actions.edit(null) }) { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.new_server)) }
+        }
+        SectionCard {
+            Row(Modifier.fillMaxWidth().clickable { onTab(Tab.ALERTS) }, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.tab_alerts), style = MaterialTheme.typography.titleMedium)
+                    Note(stringResource(if (s.alerts) R.string.alerts_are_on else R.string.alerts_are_off))
+                }
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         SectionCard(stringResource(R.string.look)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

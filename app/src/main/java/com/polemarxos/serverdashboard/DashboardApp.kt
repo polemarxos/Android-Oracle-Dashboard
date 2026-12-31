@@ -10,6 +10,7 @@ class DashboardApp : Application() {
         DebugLog.init(this)
         Store.init(this)
         Hub.init(this)
+        com.polemarxos.serverdashboard.addon.Addons.init(this)
         Notify.channels(this)
     }
 }

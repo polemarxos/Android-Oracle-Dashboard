@@ -5,12 +5,14 @@ import com.polemarxos.serverdashboard.core.Fail
 import com.polemarxos.serverdashboard.core.Server
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
+import java.io.InputStream
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
@@ -23,6 +25,12 @@ class Secret(val key: ByteArray?, val password: String)
 
 class SshError(val why: Fail, cause: Throwable? = null, message: String? = null) : Exception(message ?: cause?.message ?: why.name, cause)
 
+/** Hands over every piece as its own array. */
+class Pieces(private val take: (ByteArray) -> Unit) : java.io.OutputStream() {
+    override fun write(b: Int) = take(byteArrayOf(b.toByte()))
+    override fun write(b: ByteArray, off: Int, len: Int) { if (len > 0) take(b.copyOfRange(off, off + len)) }
+}
+
 /** The server showed a key that nobody accepted yet. Nothing was sent to log in. */
 class NewHostKey(val hostKey: String) : Exception("New host key")
 
@@ -34,35 +42,67 @@ class Ssh(private val server: Server, private val secret: Secret) : Closeable {
     @Volatile private var session: Session? = null
     @Volatile private var closed = false
 
-    suspend fun run(command: String, timeoutMs: Long = 20_000): Answer = withContext(Dispatchers.IO) {
+    suspend fun run(command: String, timeoutMs: Long = 20_000): Answer {
+        val out = ByteArrayOutputStream()
+        val code = exec(command, timeoutMs, null, { b, n -> if (out.size() < MAX) out.write(b, 0, n) })
+        return Answer(code, out.toString("UTF-8"))
+    }
+
+    /** Runs a command with an optional input and hands over what it prints piece by piece. Gives the exit code. */
+    suspend fun exec(command: String, timeoutMs: Long, stdin: InputStream?, out: (ByteArray, Int) -> Unit, err: (ByteArray, Int) -> Unit = { _, _ -> }): Int = withContext(Dispatchers.IO) {
         val s = connect()
         val ch = try {
             s.openChannel("exec") as ChannelExec
-        } catch (e: JSchException) { drop(); throw problem(e) }
+        } catch (e: JSchException) { drop(s); throw problem(e) }
         try {
             ch.setCommand(command)
             ch.setInputStream(null)
-            val input = ch.inputStream
-            ch.connect(15_000)
-            val out = ByteArrayOutputStream()
-            val buf = ByteArray(16_384)
-            val end = System.nanoTime() + timeoutMs * 1_000_000
-            while (true) {
-                coroutineContext.ensureActive()
-                while (input.available() > 0 && out.size() < MAX) {
-                    val n = input.read(buf); if (n < 0) break
-                    out.write(buf, 0, n)
-                }
-                if (ch.isClosed && input.available() <= 0 || out.size() >= MAX) break
-                if (System.nanoTime() > end) throw SocketTimeoutException("The command took too long")
-                runInterruptible { Thread.sleep(15) }
+            // Straight from the connection's thread, without the library's pipes: those can lock up on long outputs.
+            val broken = java.util.concurrent.atomic.AtomicReference<Exception>()
+            val last = java.util.concurrent.atomic.AtomicLong(System.nanoTime())
+            fun into(take: (ByteArray, Int) -> Unit) = Pieces { b ->
+                last.set(System.nanoTime())
+                if (broken.get() == null) try { take(b, b.size) } catch (e: Exception) { broken.set(e) }
             }
-            Answer(ch.exitStatus, out.toString("UTF-8"))
+            ch.setOutputStream(into(out)); ch.setErrStream(into(err))
+            val to = if (stdin != null) ch.outputStream else null
+            ch.connect(15_000)
+            val writer = if (to == null) null else launch {
+                runInterruptible {
+                    try { stdin!!.copyTo(to, 32_768) } catch (_: java.io.IOException) { } // the command ended before it had read everything
+                    runCatching { to.close() }
+                }
+            }
+            val start = System.nanoTime()
+            while (!ch.isClosed) {
+                coroutineContext.ensureActive()
+                broken.get()?.let { throw it }
+                if (!ch.isConnected || !s.isConnected) throw java.io.IOException("connection is closed")
+                val t = System.nanoTime()
+                // While it still talks it may take longer.
+                if (t - start > timeoutMs * 1_000_000 && t - last.get() > minOf(timeoutMs, 60_000) * 1_000_000) throw SocketTimeoutException("The command took too long")
+                runInterruptible { Thread.sleep(10) }
+            }
+            broken.get()?.let { throw it }
+            writer?.cancel()
+            ch.exitStatus
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
-            drop(); throw problem(e)
+            // A command that is merely slow does not end the connection that others use.
+            if (e !is SocketTimeoutException || !s.isConnected) drop(s)
+            throw problem(e)
         } finally { ch.disconnect() }
     }
+
+    /** A real terminal on the server. */
+    suspend fun shell(cols: Int, rows: Int): ChannelShell = withContext(Dispatchers.IO) {
+        val s = connect()
+        try {
+            (s.openChannel("shell") as ChannelShell).apply { setPtyType("xterm-256color", cols, rows, 0, 0); setEnv("LANG", "C.UTF-8") }
+        } catch (e: JSchException) { drop(s); throw problem(e) }
+    }
+
+    val connected get() = session?.isConnected == true
 
     /** Checks address, server key and login. */
     suspend fun open() { withContext(Dispatchers.IO) { connect() } }
@@ -104,9 +144,9 @@ class Ssh(private val server: Server, private val secret: Secret) : Closeable {
         s
     }
 
-    private fun drop() { session?.disconnect(); session = null }
+    private fun drop(s: Session?) { s?.disconnect(); if (session === s) session = null }
 
-    override fun close() { closed = true; drop() }
+    override fun close() { closed = true; drop(session) }
 
     private object Silent : UserInfo, UIKeyboardInteractive {
         override fun getPassphrase(): String? = null

@@ -31,12 +31,12 @@ class ServerTests {
         fake = FakeServer()
         Vault.key = { SecretKeySpec(ByteArray(32) { 7 }, "AES") }
         c.getSharedPreferences("dashboard", 0).edit().clear().commit()
-        Store.init(c); Hub.init(c); Hub.forget("s1")
+        Store.init(c); Hub.init(c); Hub.forget("s1"); com.polemarxos.serverdashboard.addon.Addons.init(c)
         Hub.pause = 250; Hub.retryPause = 200; Hub.onlineProbe = { true }
         shadowOf(c as android.app.Application).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    @After fun down() { if (::fake.isInitialized) { fake.stop(); fake.dir.deleteRecursively() } }
+    @After fun down() { Side.close(); if (::fake.isInitialized) { fake.stop(); fake.dir.deleteRecursively() } }
 
     private fun hostKey(): String = runBlocking {
         try { Ssh(fake.server(), fake.secret()).use { it.open() }; error("trusted a stranger") } catch (e: NewHostKey) { e.hostKey }
@@ -108,6 +108,74 @@ class ServerTests {
         fake.start(); Hub.checkAll(); assertEquals(listOf("OFFLINE"), news())
         fake.stop(); fake.start("host2"); Hub.checkAll(); assertEquals(listOf("!HOST_KEY"), news())
         fake.stop(); fake.start(); Hub.checkAll(); assertEquals(listOf("HOST_KEY"), news())
+    }
+
+    @Test fun terminal() = runBlocking {
+        add(fake.server(hostKey()))
+        var got = ""
+        val sink: (ByteArray) -> Unit = { synchronized(this@ServerTests) { got += String(it) } }
+        suspend fun until(f: () -> Boolean) = withTimeoutOrNull(8_000) { while (!f()) delay(20) } ?: fail("$got ${Terminal.now.value}")
+        Terminal.attach(sink); Terminal.open("s1", 77, 21)
+        until { Terminal.now.value.state == Terminal.State.OPEN }
+        Terminal.type("stty size; tty; echo \$TERM Αθ\n".toByteArray())
+        until { "21 77" in got && "/dev/pts" in got && "xterm-256color Αθ" in got }
+        Terminal.resize(100, 30); Terminal.type("stty size\n".toByteArray()); until { "30 100" in got }
+        // A new screen gets what was there.
+        Terminal.detach(sink); assertTrue("30 100" in String(Terminal.attach(sink)))
+        // Add-ons on the same connection do not disturb it, not even a command that takes too long.
+        val out = java.io.ByteArrayOutputStream(); val err = java.io.ByteArrayOutputStream()
+        assertEquals(4, Side.ssh("s1").exec("cat; echo bad >&2; exit 4", 5_000, ByteArray(300_000) { 65 }.inputStream(), { b, n -> out.write(b, 0, n) }, { b, n -> err.write(b, 0, n) }))
+        assertEquals(300_000, out.size()); assertEquals("bad\n", err.toString())
+        try { Side.ssh("s1").run("sleep 30", 300); fail() } catch (e: SshError) { }
+        Terminal.type("echo still here\n".toByteArray()); until { "still here\r\n" in got.substringAfter("echo still here") }
+        Side.left(100); Side.back(); delay(300); assertEquals(Terminal.State.OPEN, Terminal.now.value.state)
+        Side.left(100); until { Terminal.now.value.state == Terminal.State.ENDED }
+        got = ""; Terminal.open("s1", 80, 24); until { Terminal.now.value.state == Terminal.State.OPEN }
+        Terminal.type("exit\n".toByteArray()); until { Terminal.now.value.state == Terminal.State.ENDED }; assertNull(Terminal.now.value.fail)
+        fake.stop(); Side.close(); Terminal.open("s1", 80, 24); until { Terminal.now.value.fail == Fail.REFUSED }
+    }
+
+    private suspend fun ask(h: com.polemarxos.serverdashboard.web.AddonHost, call: org.json.JSONObject): List<org.json.JSONObject> {
+        val all = java.util.Collections.synchronizedList(mutableListOf<org.json.JSONObject>())
+        h.handle(call.put("id", 5).toString()) { all += org.json.JSONObject(it) }
+        withTimeout(10_000) { while (all.none { it.getString("ev") in setOf("done", "fail") }) delay(20) }
+        return all
+    }
+
+    @Test fun addonCalls() = runBlocking {
+        val s = fake.server(hostKey()); add(s)
+        val a = com.polemarxos.serverdashboard.addon.Addon("x-y", "X", "1.0.0", "", "", listOf(com.polemarxos.serverdashboard.addon.Page("P", "i.html", emptyList())), null)
+        val local = java.io.File(fake.dir, "local.bin").apply { writeBytes(ByteArray(700_000) { (it * 7).toByte() }) }
+        val saved = java.io.File(fake.dir, "saved.bin")
+        val files = object : com.polemarxos.serverdashboard.web.Files {
+            override suspend fun open() = android.net.Uri.fromFile(local)
+            override suspend fun create(name: String) = android.net.Uri.fromFile(saved)
+        }
+        val h = com.polemarxos.serverdashboard.web.AddonHost(c, s, a, files)
+        fun call(op: String) = org.json.JSONObject().put("op", op)
+        fun plain(o: org.json.JSONObject, k: String) = String(java.util.Base64.getDecoder().decode(o.getString(k)))
+        val r = ask(h, call("run").put("cmd", "cat; echo e >&2; exit 2").put("stdin", "aGk="))
+        r.last().getJSONObject("r").let { assertEquals(2, it.getInt("code")); assertEquals("hi", plain(it, "out")); assertEquals("e\n", plain(it, "err")) }
+        assertTrue(r.any { it.getString("ev") == "out" }); assertEquals("done", r.last().getString("ev"))
+        val at = "${fake.dir}/it's here.bin"
+        assertEquals(700_000, ask(h, call("upload").put("remote", at)).last().getJSONObject("r").getInt("size"))
+        assertArrayEquals(local.readBytes(), java.io.File(at).readBytes())
+        assertEquals(700_000, ask(h, call("download").put("remote", at).put("name", "a/b.bin")).last().getJSONObject("r").getInt("size"))
+        assertArrayEquals(local.readBytes(), saved.readBytes())
+        assertEquals("fail", ask(h, call("download").put("remote", "/no/such").put("name", "b")).last().getString("ev"))
+        assertEquals("fail", ask(h, call("http").put("method", "GET").put("url", "http://127.0.0.1/")).last().getString("ev"))
+        assertEquals("fail", ask(h, call("nonsense")).last().getString("ev"))
+        ask(h, call("secret").put("k", "t").put("v", "topsecret")); ask(h, call("set").put("k", "a").put("v", "b"))
+        h.start(true).let { assertEquals("topsecret", it.getJSONObject("secrets").getString("t")); assertEquals("b", it.getJSONObject("settings").getString("a")); assertFalse("PRIVATE" in it.toString()) }
+        assertFalse("topsecret" in c.getSharedPreferences("addons", 0).all.toString())
+        h.close()
+    }
+
+    @Test fun longOutputs() = runBlocking {
+        Ssh(fake.server(hostKey()), fake.secret()).use { x -> for (n in listOf(100_000, 700_000, 5_000_000, 30_000_000)) for (inp in listOf(false, true)) {
+            var t = 0L; val big = java.io.File(fake.dir, "big").apply { writeBytes(ByteArray(n) { (it * 7).toByte() }) }
+            assertEquals(0, x.exec("cat ${big.path}", 5_000, if (inp) ByteArray(0).inputStream() else null, { _, k -> t += k })); assertEquals(n.toLong(), t)
+        } }
     }
 
     @Test fun switchedOff() = runBlocking {

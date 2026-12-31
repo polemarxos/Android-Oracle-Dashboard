@@ -76,4 +76,28 @@ class CoreTests {
         val en = read("values"); val el = read("values-el"); assertEquals(en.keys, el.keys)
         for ((k, v) in en) assertEquals(k, Regex("%\\d\\$\\w").findAll(v).map { it.value }.toSet(), Regex("%\\d\\$\\w").findAll(el[k]!!).map { it.value }.toSet())
     }
+
+    private fun zip(vararg f: Pair<String, String>) = java.io.ByteArrayOutputStream().also { o -> java.util.zip.ZipOutputStream(o).use { z -> f.forEach { (n, t) -> z.putNextEntry(java.util.zip.ZipEntry(n)); z.write(t.toByteArray()); z.closeEntry() } } }.toByteArray().inputStream()
+
+    @Test fun addons() = kotlinx.coroutines.runBlocking {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>(); val dir = java.io.File(c.filesDir, "addons")
+        val A = com.polemarxos.serverdashboard.addon.Addons; A.init(c)
+        fun json(v: String, android: String = ""","android":{"sdk":1,"pages":[{"title":"T","file":"web/i.html","scripts":["web/a.js"]}]}""") =
+            """{"id":"my-addon","name":"Mine","version":"$v","entry":"X.dll","sdk":1$android,"update":{"repo":"o/r","asset":"M.zip","tagPrefix":"m-"}}"""
+        val (a, root) = A.unpack(zip("addon.json" to json("1.0.0"), "web/i.html" to "one", "web/a.js" to "x", "X.dll" to "MZ", "../../evil.txt" to "no"))
+        assertTrue(A.all.value.isEmpty()); A.accept(a, root)
+        assertEquals("one", A.file("my-addon", "web/i.html")!!.readText()); assertNull(A.file("my-addon", "../my-addon/web/i.html")); assertNull(A.file("my-addon", "X.dll")); assertFalse(java.io.File(c.filesDir, "evil.txt").exists())
+        // The same in a folder of the zip, over the old one.
+        A.unpack(zip("M/addon.json" to json("1.1.0"), "M/web/i.html" to "two", "M/web/a.js" to "x")).let { (n, r) -> A.accept(n, r) }
+        assertEquals("two", A.file("my-addon", "web/i.html")!!.readText()); assertEquals("1.1.0", A.all.value.single().version); assertEquals(listOf("my-addon"), dir.list()!!.toList())
+        suspend fun why(vararg f: Pair<String, String>) = try { A.unpack(zip(*f)); null } catch (e: com.polemarxos.serverdashboard.addon.BadAddon) { e.why.name }
+        assertEquals("WINDOWS_ONLY", why("addon.json" to json("1.0.0", ""))); assertEquals("NOT_ADDON", why("a.txt" to "x")); assertEquals("NOT_ADDON", why("addon.json" to json("1.0.0")))
+        assertEquals("TOO_NEW", why("addon.json" to json("1.0.0").replace("{\"sdk\":1,\"pages", "{\"sdk\":2,\"pages"))); assertEquals("NOT_ADDON", why("addon.json" to json("1.0.0").replace("web/a.js", "../a.js")))
+        assertEquals(1, dir.list()!!.size)
+        fun rel(tag: String, repo: String = "o/r", more: String = "") = """{"tag_name":"$tag"$more,"assets":[{"name":"M.zip","url":"https://api.github.com/repos/$repo/releases/assets/1","digest":"sha256:${"a".repeat(64)}"}]}"""
+        val s = a.source!!
+        assertEquals("1.10.0", A.find("[${rel("m-1.9.0")},${rel("m-1.10.0")},${rel("other-3.0.0")},${rel("m-2.0.0", more = ",\"draft\":true")},${rel("m-3.0.0", "evil/r")}]", s, "1.1.0")!!.version)
+        assertNull(A.find("[${rel("m-1.1.0")}]", s, "1.1.0"))
+        A.remove("my-addon"); assertTrue(dir.list()!!.isEmpty())
+    }
 }
