@@ -1,5 +1,10 @@
 # Changes
 
+## 1.2.1
+
+- New versions come from the app's own repository.
+- Add-ons look for new versions by themselves when the app opens; a dot on the Add-ons tab shows when there is one.
+
 ## 1.2.0
 
 - Terminal: a full one, for nano, htop and the like, with a row for Esc, Tab, Ctrl, Alt and the arrows, paste, copy and text size.

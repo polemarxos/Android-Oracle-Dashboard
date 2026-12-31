@@ -13,9 +13,9 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** In-app update from the GitHub Releases of polemarxos/Android-Oracle-Server-Dashboard. */
+/** In-app update from the GitHub Releases of polemarxos/Android-Oracle-Dashboard. */
 object Updater {
-    const val REPO = "polemarxos/Android-Oracle-Server-Dashboard"
+    const val REPO = "polemarxos/Android-Oracle-Dashboard"
     const val APK_NAME = "OracleServerDashboard.apk"
 
     data class Release(val version: String, val notes: String, val apkUrl: String, val size: Long)

@@ -150,6 +150,7 @@ object Addons {
     // ---- new versions, also from a private repository ----
 
     fun setKey(key: String) {
+        prefs.edit().remove("checked").apply()
         if (key.isBlank()) prefs.edit().remove("githubKey").apply() else prefs.edit().putString("githubKey", Vault.lock(key.trim())).apply()
         _hasKey.value = key.isNotBlank()
     }
@@ -201,6 +202,12 @@ object Addons {
         }
         _newer.value = found
         failed
+    }
+
+    /** When the app opens, at most every 12 hours. Nothing is installed by itself, and a failure is tried again next time. */
+    suspend fun checkIfDue(now: Long = System.currentTimeMillis()) {
+        if (_all.value.none { it.source != null } || !Updater.autoCheckDue(prefs.getLong("checked", 0), now)) return
+        if (check() == 0) prefs.edit().putLong("checked", now).apply()
     }
 
     suspend fun update(a: Addon) {

@@ -19,7 +19,7 @@ An add-on is a zip with an `addon.json` and web pages. It is the same `addon.jso
 
 - `file`: the page. It can load other files of its folder with relative addresses. Every page has an https origin of its own, with its own `localStorage`.
 - `scripts`: optional files that run before the page, after `dash` is there.
-- `update`: optional. A release with the tag prefix + version and the zip attached. GitHub's SHA-256 of the file is checked. For a private repository the user saves a GitHub key in the app.
+- `update`: optional. A release with the tag prefix + version and the zip attached. The app looks when it opens, at most every 12 hours, and the user installs with one tap. GitHub's SHA-256 of the file is checked. For a private repository the user saves a GitHub key in the app.
 
 To serve Windows with the same zip, add the DLL and the `entry` and `sdk` lines of the Windows guide; the phone ignores them.
 

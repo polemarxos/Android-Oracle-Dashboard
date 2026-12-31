@@ -120,7 +120,7 @@ class MainActivity : AppCompatActivity(), Actions {
         if (Store.server(id) != null) { Store.select(id); Draft.tab = Tab.STATUS; Draft.log = null }
     }
 
-    override fun onStart() { super.onStart(); Side.back() }
+    override fun onStart() { super.onStart(); Side.back(); lifecycleScope.launch { runCatching { Addons.checkIfDue() }.onFailure { if (it is CancellationException) throw it } } }
     override fun onStop() { super.onStop(); if (!isChangingConfigurations) Side.left() }
     override fun onDestroy() { super.onDestroy(); if (isFinishing) Side.close() }
 
@@ -172,7 +172,7 @@ class MainActivity : AppCompatActivity(), Actions {
     }
     override fun checkAddons() = addonWork { if (Addons.check() > 0) Draft.addonError = if (Addons.hasKey.value) R.string.addon_check_failed else R.string.addon_check_key else if (Addons.newer.value.isEmpty()) say(R.string.addons_newest) }
     override fun updateAddon(a: Addon) = addonWork { Addons.update(a) }
-    override fun setGithubKey(key: String) = Addons.setKey(key)
+    override fun setGithubKey(key: String) { Addons.setKey(key); if (key.isNotBlank()) checkAddons() }
 
     override fun onResume() { super.onResume(); look() }
 
